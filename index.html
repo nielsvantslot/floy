@@ -1,0 +1,247 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Boogaloo&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f5f0e8}
+.app{padding:2rem 1.5rem;font-family:var(--font-sans);max-width:580px;margin:0 auto;background:#f5f0e8;min-height:100vh}
+.header{text-align:center;margin-bottom:1.75rem}
+.title{font-family:'Boogaloo',cursive;font-size:38px;color:#1a1a1a;letter-spacing:1px;line-height:1}
+.title span{color:#d4522a}
+.sub{font-size:13px;color:#7a6f62;margin-top:6px}
+.canvas-area{
+  width:100%;aspect-ratio:4/3;border-radius:16px;
+  border:2px dashed #c8bfb0;
+  background:#fff;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;margin-bottom:1.5rem;position:relative;
+  cursor:pointer;transition:border-color 0.15s,background 0.15s;
+}
+.canvas-area:hover{border-color:#d4522a;background:#fdf9f7}
+.canvas-area.drag-over{border-color:#d4522a;background:#fdf3ef}
+.empty-state{display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+.empty-icon{width:64px;height:64px;border-radius:50%;background:#fdeee8;display:flex;align-items:center;justify-content:center}
+.empty-icon i{font-size:28px;color:#d4522a}
+.empty-label{font-size:15px;font-weight:500;color:#3d3530}
+.empty-hint{font-size:12px;color:#9d9087}
+#meme-canvas{display:none;width:100%;height:100%;object-fit:contain}
+.panel{display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border-radius:14px;padding:1rem 1.25rem;border:1px solid #e8e0d4}
+.section-label{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#9d9087;margin-bottom:10px}
+.btn-row{display:flex;gap:8px}
+.btn{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 14px;border-radius:10px;
+  border:1.5px solid #e0d8ce;
+  background:#faf7f3;color:#3d3530;
+  font-size:13px;font-family:var(--font-sans);cursor:pointer;transition:all 0.12s;font-weight:500;
+}
+.btn:hover{background:#f0ebe3;border-color:#c8bfb0}
+.btn.primary{background:#d4522a;color:#fff;border-color:#d4522a}
+.btn.primary:hover{background:#be4924}
+.btn.flash{background:#d1fae5;border-color:#6ee7b7;color:#065f46}
+input[type=text]{
+  width:100%;padding:9px 12px;font-size:14px;font-family:var(--font-sans);
+  background:#faf7f3;color:#1a1a1a;
+  border:1.5px solid #e0d8ce;border-radius:10px;
+  outline:none;transition:border-color 0.12s;margin-bottom:8px;
+}
+input[type=text]:last-child{margin-bottom:0}
+input[type=text]:focus{border-color:#d4522a;background:#fff}
+input[type=text]::placeholder{color:#b0a89e}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{
+  padding:6px 14px;border-radius:999px;font-size:12px;font-weight:500;font-family:var(--font-sans);cursor:pointer;
+  border:1.5px solid #e0d8ce;background:#faf7f3;color:#7a6f62;transition:all 0.12s;
+}
+.pill:hover{background:#f0ebe3}
+.pill.on{background:#d4522a;color:#fff;border-color:#d4522a}
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-label{font-size:13px;color:#7a6f62;min-width:72px;font-weight:500}
+.slider-row input[type=range]{
+  flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;
+  background:#e0d8ce;outline:none;
+}
+.slider-row input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:#d4522a;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.2);
+}
+.slider-val{font-size:13px;font-weight:600;min-width:30px;text-align:right;color:#3d3530}
+#file-input{display:none}
+</style>
+
+<div class="app">
+  <div class="header">
+    <div class="title">Floyd <span>Meme</span> Generator</div>
+    <div class="sub">The internet's silliest horse deserves a name tag</div>
+  </div>
+
+  <label class="canvas-area" id="canvas-area" for="file-input">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon"><i class="ti ti-horse-toy" aria-hidden="true"></i></div>
+      <div class="empty-label">Drop a horse photo here</div>
+      <div class="empty-hint">click to upload · drag &amp; drop · Ctrl+V to paste</div>
+    </div>
+    <canvas id="meme-canvas"></canvas>
+  </label>
+
+  <div class="panel">
+    <div class="card">
+      <div class="section-label">Pick a photo</div>
+      <div class="btn-row">
+        <label class="btn" for="file-input" style="cursor:pointer">
+          <i class="ti ti-upload" aria-hidden="true"></i> Upload
+        </label>
+        <button class="btn" id="paste-btn">
+          <i class="ti ti-clipboard" aria-hidden="true"></i> Paste from clipboard
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Add text</div>
+      <input type="text" id="top-text" placeholder="Top text — e.g. WHEN YOU HEAR THE TREAT BAG">
+      <input type="text" id="bottom-text" placeholder="Bottom text" value="FLOYD">
+    </div>
+
+    <div class="card">
+      <div class="section-label">Style</div>
+      <div class="pills" id="pills" style="margin-bottom:14px">
+        <div class="pill on" data-style="classic">Classic</div>
+        <div class="pill" data-style="chunky">Chunky</div>
+        <div class="pill" data-style="rainbow">Rainbow</div>
+        <div class="pill" data-style="watermark">Watermark</div>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">Font size</span>
+        <input type="range" id="font-size" min="24" max="120" step="1" value="64">
+        <span class="slider-val" id="font-size-out">64</span>
+      </div>
+    </div>
+
+    <button class="btn primary" id="download-btn" style="padding:12px;font-size:15px;border-radius:12px">
+      <i class="ti ti-download" aria-hidden="true"></i> Download meme
+    </button>
+  </div>
+</div>
+
+<input type="file" id="file-input" accept="image/*">
+
+<script>
+const canvas=document.getElementById('meme-canvas');
+const ctx=canvas.getContext('2d');
+const emptyState=document.getElementById('empty-state');
+const canvasArea=document.getElementById('canvas-area');
+let blob=null,currentStyle='classic';
+
+const styles={
+  classic:{font:'Impact',color:'#fff',stroke:'#000',sw:6},
+  chunky:{font:'"Arial Black",sans-serif',color:'#FFE600',stroke:'#000',sw:10},
+  rainbow:{font:'Impact',color:null,stroke:'#000',sw:5},
+  watermark:{font:'Arial',color:'rgba(255,255,255,0.55)',stroke:'rgba(0,0,0,0.35)',sw:2}
+};
+
+function drawMeme(img){
+  const top=document.getElementById('top-text').value.toUpperCase();
+  const bot=document.getElementById('bottom-text').value.toUpperCase();
+  const sz=parseInt(document.getElementById('font-size').value);
+  const s=styles[currentStyle];
+  const fs=currentStyle==='watermark'?Math.max(16,Math.round(sz*0.28)):sz;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  ctx.font=`${fs}px ${s.font},Impact,sans-serif`;
+  ctx.textAlign='center';ctx.lineJoin='round';
+  function grad(y){
+    const g=ctx.createLinearGradient(0,y-fs,canvas.width,y);
+    g.addColorStop(0,'#ff6b6b');g.addColorStop(0.33,'#ffe66d');
+    g.addColorStop(0.66,'#4ecdc4');g.addColorStop(1,'#a78bfa');
+    return g;
+  }
+  function draw(text,y){
+    if(!text)return;
+    ctx.lineWidth=s.sw;ctx.strokeStyle=s.stroke;
+    ctx.strokeText(text,canvas.width/2,y);
+    ctx.fillStyle=currentStyle==='rainbow'?grad(y):s.color;
+    ctx.fillText(text,canvas.width/2,y);
+  }
+  const pad=fs*0.18;
+  draw(top,fs+pad);
+  draw(bot,canvas.height-pad-4);
+}
+
+function redraw(){
+  if(!blob)return;
+  const url=URL.createObjectURL(blob);
+  const img=new Image();
+  img.onload=()=>{drawMeme(img);URL.revokeObjectURL(url);};
+  img.src=url;
+}
+
+function loadBlob(b){
+  if(!b||!b.type.startsWith('image/'))return false;
+  blob=b;
+  const url=URL.createObjectURL(b);
+  const img=new Image();
+  img.onload=()=>{
+    const maxW=520,scale=Math.min(maxW/img.naturalWidth,1);
+    canvas.width=img.naturalWidth*scale;
+    canvas.height=img.naturalHeight*scale;
+    emptyState.style.display='none';
+    canvas.style.display='block';
+    canvasArea.style.aspectRatio='unset';
+    drawMeme(img);URL.revokeObjectURL(url);
+  };
+  img.src=url;
+  return true;
+}
+
+document.getElementById('paste-btn').addEventListener('click',async()=>{
+  const btn=document.getElementById('paste-btn');
+  try{
+    const items=await navigator.clipboard.read();
+    for(const item of items){
+      const t=item.types.find(t=>t.startsWith('image/'));
+      if(t){const b=await item.getType(t);if(loadBlob(b)){btn.classList.add('flash');setTimeout(()=>btn.classList.remove('flash'),600);return;}}
+    }
+    alert('No image in clipboard — copy an image first!');
+  }catch{alert('Clipboard access denied. Try Ctrl+V instead.');}
+});
+
+document.addEventListener('paste',e=>{
+  const items=e.clipboardData&&e.clipboardData.items;
+  if(!items)return;
+  for(const i of items){if(i.type.startsWith('image/')){loadBlob(i.getAsFile());break;}}
+});
+
+canvasArea.addEventListener('dragover',e=>{e.preventDefault();canvasArea.classList.add('drag-over');});
+canvasArea.addEventListener('dragleave',()=>canvasArea.classList.remove('drag-over'));
+canvasArea.addEventListener('drop',e=>{
+  e.preventDefault();canvasArea.classList.remove('drag-over');
+  const f=e.dataTransfer.files[0];if(f)loadBlob(f);
+});
+
+document.getElementById('file-input').addEventListener('change',e=>{
+  const f=e.target.files[0];if(f)loadBlob(f);
+});
+
+document.getElementById('top-text').addEventListener('input',redraw);
+document.getElementById('bottom-text').addEventListener('input',redraw);
+document.getElementById('font-size').addEventListener('input',e=>{
+  document.getElementById('font-size-out').textContent=e.target.value;redraw();
+});
+
+document.getElementById('pills').querySelectorAll('.pill').forEach(p=>{
+  p.addEventListener('click',()=>{
+    document.querySelectorAll('.pill').forEach(x=>x.classList.remove('on'));
+    p.classList.add('on');currentStyle=p.dataset.style;redraw();
+  });
+});
+
+document.getElementById('download-btn').addEventListener('click',()=>{
+  if(!blob){alert('Load a horse photo first!');return;}
+  try{
+    const a=document.createElement('a');
+    a.download='floyd-meme.png';a.href=canvas.toDataURL('image/png');
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+  }catch(err){alert('Download failed: '+err.message);}
+});
+</script>
